@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>EWB (demo: one button, 24 h list in 4 bands)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font:bold 13px Arial,"Leelawadee UI",sans-serif;color:#000;background:#fff;display:flex}
+a{color:#000}
+#side{width:200px;padding:8px 10px 8px 14px;border-right:10px solid #c8c8c8;overflow:auto;flex:none}
+#side .usr{display:grid;grid-template-columns:1fr auto;gap:2px 4px;font-weight:normal;font-size:12px}
+#side .usr .r{text-align:right}
+#side .red{color:#c00;text-decoration:underline;text-align:right;display:block;font-size:14px}
+#side hr{border:0;border-top:1px solid #999;margin:10px 0}
+.btn{display:inline-block;font:bold 13px Arial,sans-serif;background:#efefef;border:1px solid #999;border-radius:3px;padding:2px 10px;margin:2px 0;cursor:default}
+#side .btn{width:100%;text-align:center}
+#side .btn.s{width:auto}
+#side .radio{margin:18px 0 18px 6px}
+#side .grp a{display:block;border:1px solid #999;border-bottom:0;padding:1px 3px;font-size:12.5px}
+#side .demo{margin-top:16px;padding:6px;background:#fff8d6;border:1px dashed #bf8f00;font-size:11px}
+#side .demo select{width:100%;font-size:11px}
+#main{flex:1;display:flex;flex-direction:column;min-width:0;padding:6px 10px 0 12px;position:relative}
+.toprow{display:flex;gap:14px;align-items:flex-start}.toprow>div:first-child{flex:none}
+.top .btn{font-size:20px;padding:4px 10px}
+#genBtn{cursor:pointer;background:#c00;color:#fff;border-color:#900}#genBtn.on{background:#900}
+.lg{font-size:12.5px;border:1px solid #999;background:#fafafa;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;row-gap:2px;min-width:0;padding:2px 8px}.lg>div{white-space:nowrap}.lg b{display:inline-block;width:26px;height:12px;vertical-align:-1px;margin-right:5px;border:1px solid #999}.lg .t{font-weight:bold}
+.cm .why{color:#c00;font-weight:bold}.cm .opt{color:#7a4b00;font-weight:bold}
+table.f{border-collapse:collapse;margin-top:6px}
+table.f th{border:1px solid #888;font-size:14px;padding:2px 8px}
+table.f td{border:1px solid #888;padding:3px 4px;font-weight:normal}
+table.f select{width:230px;font-size:14px}
+/* 24 h list: 4 bands side by side */
+#sum{display:none;position:absolute;top:44px;left:12px;right:10px;max-height:calc(100% - 56px);overflow:auto;background:#fff;border:3px solid #c00;box-shadow:0 8px 20px rgba(0,0,0,.25);z-index:9;flex-direction:column}#sum.open{display:flex}
+#sum .cap{background:#c8c8c8;padding:6px 8px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 10px;position:sticky;top:0;z-index:1}
+#sum .cap b.n{background:#c00;color:#fff;padding:0 8px;border-radius:2px}
+#sum .cap span{width:100%;font-weight:normal;font-size:11.5px}
+#sum .bands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px}
+#sum .band{border:1px solid #bbb;min-width:0}
+#sum .bh{padding:5px 6px;font-size:13.5px;color:#fff;background:#c00}
+#sum .bh small{display:block;font-size:11.5px;font-weight:normal}
+#sum .band.opt .bh{background:#e2a33b;color:#000}
+#sum .r{display:grid;grid-template-columns:20px 96px 1fr 46px;gap:4px;padding:3px 5px;font-size:12.5px;background:#ffc7ce;border-bottom:1px solid #fff;cursor:pointer;white-space:nowrap;overflow:hidden}
+#sum .band.opt .r{background:#ffe9c2}
+#sum .r:hover{outline:1px solid #c00}
+#sum .r .loc{font-weight:normal;color:#555;overflow:hidden;text-overflow:ellipsis}
+#sum .r .h{text-align:right}
+#sum .r i{font-style:normal;font-weight:normal;color:#666}
+#sum .none{padding:6px;font-weight:normal;color:#666}
+.dated{margin:3px 0;font-size:13px;white-space:nowrap}.datedrow{display:flex;align-items:center;gap:18px}
+#wrap{flex:1;overflow:auto;min-width:0;border:1px solid #888;min-height:0}
+table.b{border-collapse:collapse;width:100%;table-layout:fixed}
+table.b th{position:sticky;top:0;z-index:2;background:#c8c8c8;border:1px solid #888;font-size:11px;padding:3px 2px;height:62px}
+table.b td{border-left:1px solid #888;padding:1px 3px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr.h1 td{background:#ccccff;border-top:1px solid #888;font-size:14px;padding:2px}
+tr.h2 td{background:#ccffff;color:#1d39c4;border:1px solid #1d39c4;font-size:13px;padding:1px 2px}
+tr.l td{background:#fff;border-bottom:1px solid #ddd;font-weight:normal}
+tr.l td.lot{font-weight:bold;position:relative}
+tr.sp td{height:14px;border-left:0}
+tr.l.run td{background:#c6efce}
+tr.l.wd td{background:#ffc7ce}
+tr.l.na td{background:#d9d9d9;color:#444}
+tbody.flash tr.h1 td{background:#ffe699}
+tr.mk td{border-top:3px solid #c00;border-bottom:3px solid #c00}
+tr.mk td:first-child{border-left:3px solid #c00}tr.mk td:last-child{border-right:3px solid #c00}
+.bd{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:#c00;color:#fff;font-size:12px;line-height:18px;text-align:center}
+</style>
+</head>
+<body>
+<div id="side">
+  <div class="usr"><span></span><span class="r" id="sideStamp"></span><span>User :</span><span class="r">THI_TF</span><span>Loc : THI</span><span></span></div>
+  <span class="red">CHANGE</span><br><span class="red">LOGOUT</span>
+  <hr>
+  <span class="btn">EWB CAMSTAR PERF</span><span class="btn">START DATE PERF</span>
+  <span class="btn s">PRINT DSC WIP</span><br><span class="btn s">PRINT WS WIP</span><br><span class="btn s">PRINT CSP WIP</span><br>
+  <span class="btn s">WHITEBOARD</span><br><span class="btn s">TESTMAP VIEW</span><br><span class="btn s">ASSIGN TESTERS</span>
+  <div class="radio">◉ WS &nbsp; ○ CSP</div>
+  <div class="grp"><a>BLIND BUILD</a><a>DOT400S2 BATMAN</a><a>DOT400S2 PAMS</a><a>DOT400S2 SERDES</a><a>ETS88 1SIDE</a><a>ETS88 2SIDES</a><a>KTS6060</a><a>KTS6500DL</a><a>KVD DIG MOD</a><a>KVD ESI</a><a style="border-bottom:1px solid #999">LTX MX SPC HS</a></div>
+  <div class="demo">DEMO ONLY – เลือก copy EWB ตอนเช้า<select id="day"></select></div>
+</div>
+<div id="main">
+  <div class="toprow">
+    <div>
+      <div class="top"><span class="btn">EXPORT TO EXCEL</span> <span class="btn">CURRENT TESTER STATUS</span> <span class="btn" id="genBtn">GENERATE 24 h LIST</span></div>
+      <table class="f"><tr><th>TESTER</th><th>PROD LINE</th><th>DISPLAY LOTS/TESTER</th><th>SEARCH</th></tr>
+        <tr><td><select><option>ALL</option></select></td><td><select style="width:150px"><option>LINE #-1</option></select></td><td>◉ ALL LOTS &nbsp; ○ 2 LOTS PER</td><td>○ PRODUCT ○ LOTNUM <input size="12"></td></tr></table>
+    </div>
+  </div>
+  <div class="datedrow"><div class="dated" id="dated"></div>
+<div class="lg"><div class="t">สีหมายความว่า</div>
+      <div><b style="background:#c6efce"></b>เขียว = กำลังรันอยู่</div>
+      <div><b style="background:#ffc7ce"></b>แดง = ต้องเบิก (ใช้ <span id="lgMust">07–13</span>)</div>
+      <div><b style="background:#d9d9d9"></b>เทา = ไม่มีตัวเลข (MH เช็คเอง)</div>
+      <div><span id="lgOpt">13–07</span> เบิกล่วงหน้าได้: กด GENERATE</div></div></div>
+  <div id="wrap"><table class="b" id="board"></table></div><div id="sum"></div>
+</div>
+<script src="rule.js"></script>
+<script src="change-pairs.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+// one window: running lot + lots at the tester <= 24 h; the list is split into 4 bands of 6 h
+const OPTS = { horizonHrs: 24, skipDone: true, skipHold: true, splitHeads: true, allRunning: true,
+  currentRunning: true, countQueued: true, countAllWithdrawn: 'above', skipNoLoc: true, bias: 0, multiHrs: 0 };
+const BAND_H = 6;const BANDS = [
+  { must: true, th: 'ต้องเบิก' },
+  { must: false, th: 'เบิกล่วงหน้าได้' },
+  { must: false, th: 'เบิกล่วงหน้าได้' },
+  { must: false, th: 'เบิกล่วงหน้าได้' }
+];
+const hhmm = s => s.slice(11, 16);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ewbDate = s => s.slice(8, 10) + '-' + MON[+s.slice(5, 7) - 1] + '-' + s.slice(2, 4) + ' ' + hhmm(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// clock bands start at the round of the press (07, 13, 19 or 01) and run 24 h to the same clock next day;
+// a press up to 1 h before a round counts for that round
+const ROUND0 = 7, EARLY_H = 1;
+const nowH = () => +cur.stamp.slice(11, 13) + +cur.stamp.slice(14, 16) / 60;
+const day0 = () => ROUND0 + Math.floor(((nowH() - ROUND0 + EARLY_H + 24) % 24) / BAND_H) * BAND_H;
+const sinceDay0 = () => { const d = ((nowH() - day0()) % 24 + 24) % 24; return d > 24 - EARLY_H ? d - 24 : d; };
+// MUST adds the diebank lead time (2 h): at a 07:00 round, a tester that runs out by 15:00 must be withdrawn now
+const DIEBANK_H = 2;
+const bandOf = h => sinceDay0() + h < BAND_H + DIEBANK_H ? 0
+  : Math.min(BANDS.length - 1, Math.max(0, Math.floor((sinceDay0() + h) / BAND_H)));
+const pad = n => String(n % 24).padStart(2, '0') + ':00';
+const COLS = [['LOT NUMBER', 140], ['PRODUCT', 150], ['TTL WFRS / ACT REM', 85], ['HPW @100% / @UTIL', 90], ['REM HRS @100% / @UTIL', 95],
+  ['ACT START DATE (LOCAL)', 58], ['EXPECTED FINISH DATE (LOCAL)', 62], ['PLANNING (I2) START DATE (LOCAL)', 66], ['EXPE DITE', 50],
+  ['SPLIT COUNT', 50], ['CURR OPER', 50], ['SRT PRI', 42], ['ATTR 130 (DAYS SINCE START)', 66], ['STATUS/COMMENTS', 0], ['CATEGORY', 70], ['SLACK', 44]];
+const NC = COLS.length;
+
+let cur;
+const ANON = new URLSearchParams(location.search).get('anon') === '1';
+// demo screenshots only: ?mark=LOT-0001:1,LOT-0013 outlines rows (by shown lot name), optional badge number
+const MARK = new Map((new URLSearchParams(location.search).get('mark') || '').split(',').filter(Boolean).map(x => x.split(':')));
+const nameMap = (pre, w) => { const m = new Map(); return v => { if (!ANON || v == null || v === '') return v; if (!m.has(v)) m.set(v, pre + String(m.size + 1).padStart(w, '0')); return m.get(v); }; };
+let tn, ln, pn;
+
+function load() {
+  cur = EWB_PAIRS[+$('day').value].am;
+  render();
+}
+
+function render() {
+  const D0 = day0(), hh = n => pad(n).slice(0, 2);
+  const P = EWBRule.decide(cur, Object.assign({}, OPTS, { horizonHrs: 24 - sinceDay0() }));
+  $('lgMust').textContent = hh(D0) + '–' + hh(D0 + BAND_H);
+  $('lgOpt').textContent = hh(D0 + BAND_H) + '–' + hh(D0);
+  $('sideStamp').textContent = ewbDate(cur.stamp);
+  $('dated').textContent = 'EWHITEBOARD DATED (LOCAL): ' + ewbDate(cur.stamp);
+
+  const testers = cur.testers.filter(t => t.status === 'Active' && EWBRule.inScope(t.tester));
+  tn = nameMap('TESTER-', 3); ln = nameMap('LOT-', 4); pn = nameMap('DEVICE-', 3);
+  testers.forEach(t => { tn(t.tester); t.lots.forEach(l => { ln(l.lot); pn(l.product); }); });
+  const wl = P.withdraw.slice().sort((x, y) => x.needInHrs - y.needInHrs);
+  const groups = BANDS.map(() => []);
+  wl.forEach(r => groups[bandOf(r.needInHrs)].push(r));
+  let k = 0;
+  $('sum').innerHTML = '<div class="cap">รายการเบิก 24 ชม. <b class="n">' + wl.length + ' lot</b>' +
+    '<span>เรียงตามเวลาที่ tester จะใช้ (ถึง ' + pad(D0) + ' วันถัดไป) · ' + hh(D0) + '–' + hh(D0 + BAND_H) + ' ต้องเบิก · ช่วงอื่นเบิกล่วงหน้าได้ · กด = ไปที่ tester</span></div>' +
+    '<div class="bands">' + groups.map((g, b) =>
+      '<div class="band' + (BANDS[b].must ? '' : ' opt') +       '"><div class="bh">' + pad(D0 + b * BAND_H) + '–' +
+            pad(D0 + (b + 1) * BAND_H) + ' · ' + BANDS[b].th + ' (' + g.length + ')<small>' + (BANDS[b].must ? 'tester ใช้ช่วงนี้ → เบิกเลย' : 'เบิกตอนนี้หรือรอบถัดไปก็ได้') + '</small></div>' +
+      (g.length ? g.map(r => '<div class="r" data-t="' + esc(r.tester) + '"><i>' + (++k) + '</i><span>' + esc(tn(r.tester)) + '</span><span>' + esc(ln(r.lot.lot)) +
+        ' <span class="loc">' + esc(r.lot.location || '') + '</span></span><span class="h">' + r.needInHrs.toFixed(1) + ' h</span></div>').join('')
+        : '<div class="none">ไม่มี lot</div>') + '</div>').join('') + '</div>';
+  $('sum').querySelectorAll('.r').forEach(el => el.onclick = () => goTo(el.dataset.t));
+  $('genBtn').textContent = 'GENERATE 24 h LIST (' + wl.length + ')';
+  const pmWd = new Map(P.withdraw.map(r => [r.lot.lot, r]));
+  const head = '<colgroup>' + COLS.map(c => '<col' + (c[1] ? ' style="width:' + c[1] + 'px"' : '') + '>').join('') + '</colgroup>' +
+    '<thead><tr>' + COLS.map(c => '<th>' + c[0] + '</th>').join('') + '</tr></thead>';
+  $('board').innerHTML = head + testers.map(t => {
+    const rows = t.lots.map(l => {
+      // board before GENERATE: green = running, red = must (first band), grey = no REM HRS number; optional bands only in the list
+      const w = pmWd.get(l.lot), run = P.running.has(l), must = w && bandOf(w.needInHrs) === 0, shown = ln(l.lot), mk = MARK.has(shown);
+      const cls = must ? ' wd' : l.remUtil == null ? ' na' : run ? ' run' : '';
+      return '<tr class="l' + cls + (mk ? ' mk' : '') + '"><td class="lot">' + esc(shown) + (mk && MARK.get(shown) ? '<span class="bd">' + esc(MARK.get(shown)) + '</span>' : '') +
+        '</td><td>' + esc(pn(l.product)) + '</td><td>' + esc(l.wafers) + '</td><td>' + esc(l.hpw) + '</td><td>' +
+        (l.remUtil != null ? l.remUtil.toFixed(1) : '') + '</td><td></td><td></td><td></td><td></td><td></td><td>' + esc(l.location) +
+        '</td><td></td><td></td><td class="cm">' + (must ? '<span class="why">ต้องเบิก: ใช้ใน ' + w.needInHrs.toFixed(1) + ' h</span>' : (ANON ? '' : esc(l.comments))) + '</td><td></td><td></td></tr>';
+    }).join('') || '<tr class="l"><td></td><td colspan="' + (NC - 1) + '">NO LOTS STACKED</td></tr>';
+    return '<tbody id="t-' + esc(t.tester) + '"><tr class="h1"><td colspan="' + NC + '">' + esc(tn(t.tester)) +
+      ' (aka ), Expedite Cap :</td></tr><tr class="h2"><td colspan="' + NC + '">' + esc(tn(t.tester)) + ' (PROBER: NONE , PROD LINE: NONE , TESTER STATUS: ' +
+      esc(t.status) + ' @ ' + esc(t.util) + '%)</td></tr>' + rows + '<tr class="sp"><td colspan="' + NC + '"></td></tr></tbody>';
+  }).join('');
+}
+
+function goTo(name) {
+  toggle(false);
+  const el = document.getElementById('t-' + name); if (!el) return;
+  $('wrap').scrollTop = el.offsetTop - $('board').tHead.offsetHeight;
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1500);
+}
+function toggle(open) {
+  const o = open == null ? !$('sum').classList.contains('open') : open;
+  $('sum').classList.toggle('open', o); $('genBtn').classList.toggle('on', o);
+}
+
+$('day').innerHTML = EWB_PAIRS.map((p, i) => '<option value="' + i + '">' + ewbDate(p.am.stamp) + '</option>').join('');
+$('day').value = 2;
+$('day').onchange = load;
+$('genBtn').onclick = () => toggle();
+const q = new URLSearchParams(location.search);
+if (q.has('day')) $('day').value = q.get('day');
+load();
+if (q.get('gen') === '1') toggle(true);
+// demo screenshots only: ?at=TESTER-026 scrolls the board to that (shown) tester name
+if (q.has('at')) { const t = cur.testers.find(x => tn(x.tester) === q.get('at')); const el = t && document.getElementById('t-' + t.tester);
+  if (el) $('wrap').scrollTop = el.offsetTop - $('board').tHead.offsetHeight; }
+</script>
+</body>
+</html>
